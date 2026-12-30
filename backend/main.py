@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from baza import supabase
 
 app = FastAPI(title="Lipa API")
 
@@ -14,3 +15,14 @@ app.add_middleware(
 @app.get("/api/zdravo")
 def zdravo():
     return {"poruka": "Lipa backend radi"}
+
+#PRIVREMENA provjera veze s bazom
+@app.get("/api/provjera-baze")
+def provjera_baze():
+    tablica = supabase.table("cijene_stanova").select("grad").execute()
+    korisnici = supabase.auth.admin.list_users()
+    return {
+        "baza": "spojena",
+        "redaka_u_cijene_stanova": len(tablica.data),
+        "broj_korisnika": len(korisnici),
+    }
