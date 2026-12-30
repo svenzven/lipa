@@ -1,6 +1,7 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from baza import supabase
+from auth import trenutni_korisnik
 
 app = FastAPI(title="Lipa API")
 
@@ -16,13 +17,17 @@ app.add_middleware(
 def zdravo():
     return {"poruka": "Lipa backend radi"}
 
-#PRIVREMENA provjera veze s bazom
-@app.get("/api/provjera-baze")
-def provjera_baze():
-    tablica = supabase.table("cijene_stanova").select("grad").execute()
-    korisnici = supabase.auth.admin.list_users()
-    return {
-        "baza": "spojena",
-        "redaka_u_cijene_stanova": len(tablica.data),
-        "broj_korisnika": len(korisnici),
-    }
+
+@app.get("/api/ja")
+def ja(korisnik_id: str = Depends(trenutni_korisnik)):
+    """Profil prijavljenog korisnika."""
+    odgovor = (
+        supabase.table("profili")
+        .select("ime, status, plan, onboarding_zavrsen, vremenska_zona")
+        .eq("id", korisnik_id)
+        .maybe_single()
+        .execute()
+    )
+    if not odgovor or not odgovor.data:
+        raise HTTPException(status_code=404, detail="Profil nije pronađen.")
+    return odgovor.data
