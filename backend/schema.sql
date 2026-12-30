@@ -34,8 +34,12 @@ create table profili (
 create or replace function public.novi_korisnik()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  insert into public.profili (id, ime)
-  values (new.id, nullif(new.raw_user_meta_data->>'ime', ''));
+  insert into public.profili (id, ime, uvjeti_prihvaceni_at)
+  values (
+    new.id,
+    left(nullif(trim(new.raw_user_meta_data->>'ime'), ''), 50),
+    case when (new.raw_user_meta_data->>'uvjeti_prihvaceni') = 'true' then now() end
+  );
   return new;
 end;
 $$;
